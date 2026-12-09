@@ -40,11 +40,22 @@ def _fix_ncbi_id(fasta_iter):
                 rec.features[i].type=rec.features[i].type[0:15]
         yield rec
 
+def _is_unknown_seq(seq):
+    """Detect an undefined sequence across Biopython versions.
+    """
+    if hasattr(Seq, "UnknownSeq"):
+        return isinstance(seq, Seq.UnknownSeq)
+    try:
+        bytes(seq)
+    except Exception:
+        return True
+    return False
+
 def _check_gff(gff_iterator):
     """Check GFF files before feeding to SeqIO to be sure they have sequences.
     """
     for rec in gff_iterator:
-        if isinstance(rec.seq, Seq.UnknownSeq):
+        if _is_unknown_seq(rec.seq):
             print("Warning: FASTA sequence not found for '%s' in GFF file" % (
                     rec.id))
         yield _flatten_features(rec)
